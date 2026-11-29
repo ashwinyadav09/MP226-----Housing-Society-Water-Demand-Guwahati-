@@ -14,7 +14,6 @@ that the same imputation statistics are consistently applied during both trainin
 and inference serving.
 """
 
-from typing import Optional
 import numpy as np
 import pandas as pd
 

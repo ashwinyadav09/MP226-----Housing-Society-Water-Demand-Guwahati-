@@ -26,6 +26,23 @@ pip install -r requirements.txt
 pip install -e .
 ```
 
+## Run
+
+```
+pytest                                # unit, behavioral, API and drift tests (no CSV files needed)
+python -m mp226.checks                # the seven data checks on train.csv
+python -m mp226.train                 # MLflow runs, registers v1 @champion, exports models/model.joblib
+python -m mp226.drift                 # PSI drift and per-tower MAE, writes reports/
+python -m mp226.retrain               # retrain v2, promotion decision, updates findings.yaml
+python -m mp226.predict               # regenerate predictions/holdout_predictions.csv
+uvicorn app.main:app --port 8000      # serve POST /predict and GET /health
+docker build -t mp226-api:1.0 .       # image used by k8s/deployment.yaml
+kubectl apply -f k8s/
+```
+
+`train` and `retrain` exit without changes once the registry already holds the
+model versions they create, so re-running them on this repository is safe.
+
 ## Data Cleaning Decisions
 
 > **Important**: The cleaning function (`clean_train_data` in `src/mp226/clean.py`) is for `train.csv` only. Incoming datasets (`later.csv` and `holdout_features.csv`) arrive clean and are used as given.
@@ -70,13 +87,13 @@ Drift monitoring between cleaned `train.csv` and production `later.csv` is imple
 | Path | What it holds |
 |---|---|
 | `params.yaml` | every setting; read by the code |
-| `src/mp226/` | the package: config, data loading, data checks, clean, drift, retrain |
+| `src/mp226/` | the package: config, data, checks, clean, model, train, drift, retrain, findings (the only writer of `findings.yaml`), predict |
 | `app/` | FastAPI service (`POST /predict`, `GET /health`) |
 | `data/raw/` | raw data (`.dvc` pointers for train and later) |
 | `tests/` | pytest unit, behavioral, API, and drift tests |
 | `reports/findings.yaml` | the completed evaluation form |
 | `reports/psi_both_methods.csv` | PSI comparison across quantile and equal-width methods |
-| `predictions/holdout_predictions.csv` | champion model predictions on holdout_features.csv |
+| `predictions/holdout_predictions.csv` | champion model predictions on holdout_features.csv (`python -m mp226.predict`) |
 | `mlflow.db` | MLflow experiment tracking SQLite database (versions 1 & 2) |
 | `models/model.joblib` | serialized champion model artifact |
 | `Dockerfile` | container build configuration (`python:3.12-slim`) |

@@ -1,7 +1,6 @@
 """Tests for the FastAPI prediction service using TestClient."""
 
 from fastapi.testclient import TestClient
-import pytest
 from app.main import app
 
 client = TestClient(app)

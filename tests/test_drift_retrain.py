@@ -4,7 +4,6 @@ All tests operate on synthetic data in memory with zero CSV reads.
 """
 
 import numpy as np
-import pytest
 
 from mp226.drift import psi
 from mp226.retrain import should_promote

@@ -8,8 +8,7 @@ Run with:
     python -m mp226.retrain
 """
 
-from pathlib import Path
-from typing import Any, Dict, Tuple
+from typing import Any, Dict
 
 import joblib
 import mlflow
@@ -19,11 +18,11 @@ import numpy as np
 import pandas as pd
 from sklearn.linear_model import Ridge
 from sklearn.metrics import mean_absolute_error
-import yaml
 
 from .clean import clean_train_data
 from .config import ROOT, load_params
 from .data import load_raw, raw_path, sha256_of_file
+from .findings import FINDINGS_PATH, update_findings
 from .model import build_pipeline, evaluate_predictions
 
 
@@ -187,15 +186,13 @@ def retrain_and_evaluate() -> Dict[str, Any]:
     decision = "promote" if promote else "keep"
     improvement = (mae_v1 - mae_v2) / mae_v1
 
-    print(f"\n--- Promotion Decision ---")
+    print("\n--- Promotion Decision ---")
     print(f"v1 MAE on check set: {mae_v1:.2f} litres")
     print(f"v2 MAE on check set: {mae_v2:.2f} litres")
     print(f"Relative improvement: {improvement * 100:.2f}% (Threshold: {threshold * 100:.1f}%)")
     print(f"Decision: '{decision}'")
 
-    findings_path = ROOT / "reports" / "findings.yaml"
-    with open(findings_path, "r", encoding="utf-8") as f:
-        findings = yaml.safe_load(f)
+    findings_update = {}
 
     if promote:
         # Move @champion alias to version 2
@@ -208,19 +205,19 @@ def retrain_and_evaluate() -> Dict[str, Any]:
         print(f"Exported promoted v2 champion to {model_path}")
 
         # Update champion_version to 2
-        findings["tracking"]["champion_version"] = 2
+        findings_update["tracking"] = {"champion_version": 2}
     else:
         print("Decision is 'keep': champion remains version 1.")
 
     # Record check MAEs and decision in findings.yaml
-    findings["monitoring"]["mae_v1_on_check"] = round(mae_v1, 2)
-    findings["monitoring"]["mae_v2_on_check"] = round(mae_v2, 2)
-    findings["monitoring"]["decision"] = decision
+    findings_update["monitoring"] = {
+        "mae_v1_on_check": round(mae_v1, 2),
+        "mae_v2_on_check": round(mae_v2, 2),
+        "decision": decision,
+    }
+    update_findings(findings_update)
 
-    with open(findings_path, "w", encoding="utf-8") as f:
-        yaml.safe_dump(findings, f, sort_keys=False)
-
-    print(f"Updated findings at {findings_path}")
+    print(f"Updated findings at {FINDINGS_PATH}")
     return {
         "mae_v1": mae_v1,
         "mae_v2": mae_v2,

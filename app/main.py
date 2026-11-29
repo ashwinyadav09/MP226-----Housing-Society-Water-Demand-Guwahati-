@@ -17,7 +17,7 @@ import sys
 import time
 from typing import Dict
 
-from fastapi import FastAPI, HTTPException, status
+from fastapi import FastAPI, status
 import joblib
 import pandas as pd
 from pydantic import BaseModel, Field
@@ -123,16 +123,7 @@ def predict(request: PredictRequest) -> PredictResponse:
     start_time = time.time()
     pipe = get_model()
 
-    input_data = {
-        "flats_occupied": request.flats_occupied,
-        "temp_c": request.temp_c,
-        "garden_area_m2": request.garden_area_m2,
-        "tank_level_morning_pct": request.tank_level_morning_pct,
-        "leak_complaints": request.leak_complaints,
-        "supply_hours": request.supply_hours,
-        "supply_source": request.supply_source,
-        "tower": request.tower,
-    }
+    input_data = request.model_dump()
 
     df = pd.DataFrame([input_data])
     pred = float(pipe.predict(df)[0])

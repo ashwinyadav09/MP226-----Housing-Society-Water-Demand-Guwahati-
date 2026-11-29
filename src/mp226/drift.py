@@ -8,19 +8,17 @@ Run with:
     python -m mp226.drift
 """
 
-from pathlib import Path
-from typing import Any, Dict, List, Tuple, Union
+from typing import Any, Dict, Tuple, Union
 
 import mlflow
-from mlflow.tracking import MlflowClient
 import numpy as np
 import pandas as pd
 from sklearn.metrics import mean_absolute_error
-import yaml
 
 from .clean import clean_train_data
 from .config import ROOT, load_params
 from .data import load_raw
+from .findings import FINDINGS_PATH, update_findings
 
 
 def psi(
@@ -124,7 +122,6 @@ def evaluate_drift_and_subgroups() -> Dict[str, Any]:
     tracking_uri = cfg["mlflow"]["tracking_uri"]
     reg_model_name = cfg["mlflow"]["registered_model_name"]
     mlflow.set_tracking_uri(tracking_uri)
-    client = MlflowClient()
 
     # Load version 1 explicitly
     v1_model_uri = f"models:/{reg_model_name}/1"
@@ -143,26 +140,20 @@ def evaluate_drift_and_subgroups() -> Dict[str, Any]:
     print(f"Worst-served group: {worst_served} (MAE = {mae_by_tower[worst_served]:.2f} litres)")
 
     # 4. Update reports/findings.yaml (monitoring section only; does not touch registry or model.joblib)
-    findings_path = ROOT / "reports" / "findings.yaml"
-    with open(findings_path, "r", encoding="utf-8") as f:
-        findings = yaml.safe_load(f)
+    update_findings({
+        "monitoring": {
+            "psi": psi_dict_selected,
+            "most_drifted_feature": most_drifted,
+            "mae_by_group": {
+                "Tower A": mae_by_tower.get("Tower A"),
+                "Tower B": mae_by_tower.get("Tower B"),
+                "Tower C": mae_by_tower.get("Tower C"),
+            },
+            "worst_served_group": worst_served,
+        }
+    })
 
-    if "monitoring" not in findings or findings["monitoring"] is None:
-        findings["monitoring"] = {}
-
-    findings["monitoring"]["psi"] = psi_dict_selected
-    findings["monitoring"]["most_drifted_feature"] = most_drifted
-    findings["monitoring"]["mae_by_group"] = {
-        "Tower A": mae_by_tower.get("Tower A"),
-        "Tower B": mae_by_tower.get("Tower B"),
-        "Tower C": mae_by_tower.get("Tower C"),
-    }
-    findings["monitoring"]["worst_served_group"] = worst_served
-
-    with open(findings_path, "w", encoding="utf-8") as f:
-        yaml.safe_dump(findings, f, sort_keys=False)
-
-    print(f"Updated monitoring section in {findings_path}")
+    print(f"Updated monitoring section in {FINDINGS_PATH}")
     return {
         "psi_selected": psi_dict_selected,
         "most_drifted": most_drifted,

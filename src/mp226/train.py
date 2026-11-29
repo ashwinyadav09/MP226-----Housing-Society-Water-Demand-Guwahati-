@@ -12,15 +12,12 @@ Run with:
     python -m mp226.train
 """
 
-import hashlib
-from pathlib import Path
 from typing import Any, Dict, Tuple
 
 import joblib
 import mlflow
 import mlflow.sklearn
 from mlflow.tracking import MlflowClient
-import numpy as np
 import pandas as pd
 from sklearn.ensemble import GradientBoostingRegressor, RandomForestRegressor
 from sklearn.linear_model import Ridge
@@ -28,6 +25,7 @@ from sklearn.linear_model import Ridge
 from .clean import clean_train_data
 from .config import ROOT, load_params
 from .data import load_raw, raw_path, sha256_of_file
+from .findings import FINDINGS_PATH, update_findings
 from .model import build_pipeline, evaluate_predictions
 
 
@@ -204,22 +202,15 @@ def train_and_track() -> Dict[str, Any]:
     print(f"Saved champion pipeline to {model_path}")
 
     # Update reports/findings.yaml tracking section
-    findings_path = ROOT / "reports" / "findings.yaml"
-    import yaml
-
-    with open(findings_path, "r", encoding="utf-8") as f:
-        findings = yaml.safe_load(f)
-
-    findings["tracking"] = {
-        "experiment_name": exp_name,
-        "best_run_id": best_run_id,
-        "registered_model_name": reg_model_name,
-        "champion_version": int(v_num),
-    }
-
-    with open(findings_path, "w", encoding="utf-8") as f:
-        yaml.safe_dump(findings, f, sort_keys=False)
-    print(f"Updated tracking section in {findings_path}")
+    update_findings({
+        "tracking": {
+            "experiment_name": exp_name,
+            "best_run_id": best_run_id,
+            "registered_model_name": reg_model_name,
+            "champion_version": int(v_num),
+        }
+    })
+    print(f"Updated tracking section in {FINDINGS_PATH}")
 
     return {
         "best_run_id": best_run_id,

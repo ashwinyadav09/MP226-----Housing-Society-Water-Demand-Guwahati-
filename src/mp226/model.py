@@ -4,13 +4,11 @@ Ensures imputation and feature transformations live inside one unified scikit-le
 Pipeline so that serving receives identical preprocessing without data leakage.
 """
 
-from typing import Any, Dict, List, Optional
+from typing import Dict, List
 import numpy as np
-import pandas as pd
 from sklearn.compose import ColumnTransformer
-from sklearn.ensemble import GradientBoostingRegressor, RandomForestRegressor
+from sklearn.ensemble import RandomForestRegressor
 from sklearn.impute import SimpleImputer
-from sklearn.linear_model import Ridge
 from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import OneHotEncoder, StandardScaler

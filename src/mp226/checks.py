@@ -8,7 +8,7 @@ Run all checks with:
     python -m mp226.checks
 """
 
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List
 import numpy as np
 import pandas as pd
 
@@ -132,9 +132,6 @@ def check_stuck_sensor(
         dates_with_single_val = daily_nunique[daily_nunique == 1].index
 
         # Find longest streak of dates with the exact same constant value
-        streak_val = None
-        streak_start = None
-        streak_end = None
         max_streak_len = 0
         best_start = None
         best_end = None
@@ -159,7 +156,6 @@ def check_stuck_sensor(
                 max_streak_len = curr_len
                 best_start = curr_start
                 best_end = curr_end
-                streak_val = curr_val
 
         # A stuck sensor persisting across more than a week (>= 7 days)
         if max_streak_len >= 7:
@@ -244,10 +240,7 @@ def main():
         ("target_typos", lambda: check_target_typos(train, cols["target"])),
     ]
     for name, job in jobs:
-        try:
-            print(f"{name:18s}", job())
-        except NotImplementedError:
-            print(f"{name:18s} TODO")
+        print(f"{name:18s}", job())
 
 
 if __name__ == "__main__":
