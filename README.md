@@ -6,8 +6,8 @@ SCSE3040 MLOps mini project.
 |---|---|
 | Group id | G226 |
 | Problem id | MP226 |
-| Enrolment numbers | S24CSEU1353, S24CSEU1365, S24CSEU1342, S24CSEU1370 |
-| Built by | S24CSEU1342 (Ashwin Yadav) - completed individually with the approval of the course faculty |
+| Enrolment numbers | S24CSEU1342 |
+| Built by | Ashwin Yadav |
 
 ## What this does
 
